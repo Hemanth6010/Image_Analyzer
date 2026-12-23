@@ -16,6 +16,7 @@ chromadb
 # Image processing and hosting
 Pillow
 cloudinary
+imagehash
 
 # Environment variables
 python-dotenv

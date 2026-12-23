@@ -6,3 +6,24 @@ Rule 2: For clients with a high fat accumulation profile, our signature "Metabol
 Rule 3: Daily water intake for any active training program must be calculated exactly as: Body Weight in kg multiplied by 35ml.
 
 Rule 4: Sleep target across all protocols must be a hard minimum of 7.5 hours to optimize cortisol levels and muscle recovery.
+
+[CATEGORY: physique]
+Rule 1: If a client has a lean physique but wants to reduce abdominal fat, never prescribe fat burners. Instead, enforce the "Lean Core Protocol" which consists of high-intensity core stabilization (3 sets of 45-second planks, 3 sets of 15 hanging leg raises) combined with a slight caloric surplus (+150 calories) focusing on lean protein.
+
+[CATEGORY: physique]
+Rule 2: For clients with a high fat accumulation profile, our signature "Metabolic Reset Plan" requires prioritizing progressive resistance strength training 4 times a week before adding any high-intensity cardio. Cardio must be limited to 20 minutes of LISS (Low-Intensity Steady State) walking post-workout.
+
+[CATEGORY: posture_form]
+Rule 3: For any rounded shoulders, forward head posture, or lower-back arch during lifts, enforce the "Posture Reset Protocol": 2 sets of 15 wall angels, 3 sets of 12 band pull-aparts, and bracing the core before every rep.
+
+[CATEGORY: nutrition_meal]
+Rule 4: For meal evaluations, apply the "Balanced Plate Protocol": every main meal must include at least 25-30g of lean protein, a fist-sized portion of fibrous vegetables, and complex carbs timed around workouts.
+
+[CATEGORY: equipment]
+Rule 5: When recommending exercises for gym equipment, always start with 1 warm-up set at 50% working weight and enforce a controlled 2-second eccentric (lowering) phase to prevent joint injury.
+
+[CATEGORY: general]
+Rule 6: Daily water intake for any active training program must be calculated exactly as: Body Weight in kg multiplied by 35ml.
+
+[CATEGORY: general]
+Rule 7: Sleep target across all protocols must be a hard minimum of 7.5 hours to optimize cortisol levels and muscle recovery.

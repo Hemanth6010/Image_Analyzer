@@ -1,125 +1,125 @@
-# AI Fitness Image Analyzer
+# Fitness Image Analyzer
 
-An AI-powered fitness assistant that combines image analysis with user queries and fitness-related knowledge retrieval to generate contextual fitness insights.
+A multimodal fitness analysis pipeline built with LangChain, GPT-4o-mini Vision, and ChromaDB. It was originally built as a backend module for a fitness app's chatbot— users upload a photo (physique, posture, meal, or gym equipment) with a question, and the pipeline returns structured, actionable advice grounded in custom fitness protocols.
 
-The project uses a vision-capable Large Language Model (LLM) along with Retrieval-Augmented Generation (RAG) to provide responses grounded in relevant fitness information.
+The main focus of this repo is keeping Vision API costs low and outputs predictable enough for a real mobile frontend.
 
-## Features
+---
 
-- **Image-Based Analysis:** Analyzes user-provided images using OpenAI's GPT-4o-mini vision model.
-- **Context-Aware Responses:** Considers both the uploaded image and the user's fitness-related query.
-- **Retrieval-Augmented Generation (RAG):** Retrieves relevant information from a fitness knowledge base using vector embeddings.
-- **Image Optimization:** Uses image resizing and compression before uploading images to Cloudinary.
-- **Image Caching:** Uses image hashing to identify previously processed images and reuse stored image URLs.
-- **Input Validation:** Filters unrelated and restricted queries.
-- **Structured Output:** Generates responses containing observations, analysis, suggestions, and optional tips.
-- **Token Tracking:** Tracks model token usage and estimated API costs.
+## What's Inside
 
-## Technology Stack
+- **Strict JSON Output & Frontend Formatting:** Uses Pydantic (`with_structured_output`) to enforce a consistent schema. Internal flags like `is_fitness_related`, `query_matches_image`, and `category` stay on the backend, while `format_production_response()` strips them out to send a clean payload to the app UI.
+- **Multimodal Guardrails:**
+  - Pre-LLM keyword filter blocks identity/rating queries (e.g., *"who is this?"*, *"rate me"*) immediately at ₹0 cost.
+  - Vision-level mismatch check catches off-topic images or mismatched queries (like uploading a bicep photo and asking how to lose belly fat) instead of hallucinating advice.
+- **Two-Layer Caching:**
+  - **Image Deduplication (pHash):** Uses perceptual hashing (`imagehash`) with a Hamming distance threshold (`<= 5`) stored in `image_registry.json`. Even if a user uploads a compressed or resized copy of the same photo, it reuses the existing Cloudinary URL instead of re-uploading.
+  - **LLM Response Cache:** Uses LangChain's `SQLiteCache` (`langchain_cache.db`) so repeated queries return in `< 500ms` instead of `5–6s` at zero token cost.
+- **Metadata-Filtered RAG:** `Rules_dummy.txt` is tagged by category (`physique`, `posture_form`, `nutrition_meal`, `equipment`, `general`). A lightweight router detects the query intent and filters ChromaDB so only relevant protocols + general rules get injected into the prompt.
+- **SQLite Telemetry:** Every run logs latency, cache hit status, token usage, and estimated INR cost to `telemetry.db`.
+- **Automated Eval Suite:** Includes a 6-case test runner (`run_eval_suite()`) at the bottom of the notebook that verifies guardrails, RAG routing, perceptual caching, schema compliance, and query-image mismatch detection (currently passing 6/6).
 
-| Technology | Purpose |
-|---|---|
-| Python | Core programming language |
-| OpenAI GPT-4o-mini | Vision analysis and response generation |
-| LangChain | LLM workflow orchestration |
-| ChromaDB | Vector database |
-| Embeddings | Semantic search and retrieval |
-| Cloudinary | Image hosting and optimization |
-| Pillow (PIL) | Image processing |
-| Pydantic | Structured response validation |
-| Jupyter Notebook | Development and experimentation |
+---
+
+## Pipeline Flow
+
+```text
+Image + Query
+   │
+   ├─► Pre-LLM Guardrail (blocks identity/rating queries at ₹0)
+   ├─► Perceptual Hash Check (reuses Cloudinary URL if visually similar)
+   ├─► Category Router ──► ChromaDB (retrieves matching rules + general rules)
+   ├─► LangChain + GPT-4o-mini Vision (with SQLite LLM cache)
+   ├─► Telemetry Logger (saves latency, tokens, cost to telemetry.db)
+   └─► Production Formatter (returns clean user-facing JSON)
+```
+
+---
+
+## Tech Stack
+
+- **Python 3.13** & **Jupyter Notebook**
+- **LangChain** (`langchain-core`, `langchain-openai`, `langchain-community`, `langchain-chroma`)
+- **OpenAI GPT-4o-mini** (Vision + Structured Outputs)
+- **ChromaDB** (Local vector store with metadata filtering)
+- **Cloudinary** + **Pillow** + **imagehash** (Image resizing, compression, and pHash deduplication)
+- **Pydantic** (Response schema validation)
+- **SQLite** (LLM caching & request telemetry)
+
+---
 
 ## Project Structure
 
 ```text
-fitness-image-analyzer/
-│
-├── fitness_image_analyzer.ipynb
-├── Rules_dummy.txt
-├── app.py
-├── requirements.txt
-├── .env.example
+img_analyzer/
+├── fitness_image_analyzer.ipynb   # Main pipeline, telemetry, and eval suite
+├── Rules_dummy.txt                # Category-tagged company fitness protocols
+├── requirements.txt               # Python dependencies
 ├── .gitignore
-├── README.md
-└── LICENSE
+└── README.md
 ```
 
-## How It Works
+*(Local runtime files like `.env`, `chroma_db/`, `langchain_cache.db`, `telemetry.db`, and `image_registry.json` are gitignored and generated automatically on first run.)*
 
-1. The user provides an image and a fitness-related question.
-2. The image is processed, resized, and compressed before being uploaded to Cloudinary.
-3. The user's query is used to retrieve relevant fitness information from the ChromaDB vector database.
-4. The image, query, and retrieved knowledge are passed through a LangChain pipeline.
-5. GPT-4o-mini analyzes the visual information alongside the retrieved context.
-6. The application generates a structured response with observations, analysis, suggestions, and tips.
+---
 
-## Installation and Setup
+## Setup & Running Locally
 
-### 1. Clone the Repository
+1. **Clone the repo and create a virtual environment:**
+   ```bash
+   git clone <your-repo-url>
+   cd img_analyzer
+   python -m venv venv
+   venv\Scripts\activate      # Windows
+   # source venv/bin/activate # macOS/Linux
+   ```
 
-```bash
-git clone YOUR_REPOSITORY_URL
-cd fitness-image-analyzer
+2. **Install dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Create a `.env` file in the root folder:**
+   ```env
+   OPENAI_API_KEY=your_openai_key
+   CLOUDINARY_CLOUD_NAME=your_cloud_name
+   CLOUDINARY_API_KEY=your_cloudinary_key
+   CLOUDINARY_API_SECRET=your_cloudinary_secret
+   ```
+
+4. **Run the notebook:**
+   Open `fitness_image_analyzer.ipynb` in VS Code or Jupyter and run the cells top to bottom. ChromaDB will build automatically from `Rules_dummy.txt` on the first run.
+
+---
+
+## Sample Output (User-Facing JSON)
+
+**Valid fitness query:**
+```json
+{
+  "status": "success",
+  "observation": "The image shows a flexed bicep with visible arm definition.",
+  "analysis": "Building arm size requires progressive overload on curls paired with enough daily protein for recovery.",
+  "suggestions": [
+    "Incorporate bicep curls, hammer curls, and chin-ups into your weekly routine.",
+    "Aim for 3-4 sets of 8-12 reps with controlled form."
+  ],
+  "tips": [
+    "Focus on a slow lowering phase to maximize muscle engagement.",
+    "Aim for at least 7.5 hours of sleep per night for recovery."
+  ]
+}
 ```
 
-### 2. Create a Virtual Environment
-
-```bash
-python -m venv venv
+**Blocked or mismatched query:**
+```json
+{
+  "status": "rejected",
+  "message": "The uploaded image shows a bicep, which doesn't match your question about belly fat. Please upload a relevant photo so I can help."
+}
 ```
 
-Activate it:
+---
 
-**Windows:**
-```bash
-venv\Scripts\activate
-```
-
-**macOS / Linux:**
-```bash
-source venv/bin/activate
-```
-
-### 3. Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-### 4. Configure Environment Variables
-
-Create a `.env` file in the project root using `.env.example` as a reference.
-
-Add the required credentials:
-
-- OpenAI API key
-- Cloudinary cloud name
-- Cloudinary API key
-- Cloudinary API secret
-
-Never upload your actual `.env` file or expose API credentials publicly.
-
-### 5. Run the Project
-
-Open `fitness_image_analyzer.ipynb` in Jupyter Notebook or VS Code.
-
-Run the notebook cells in sequence after configuring the required environment variables and knowledge-base files.
-
-## Knowledge Base
-
-The project uses fitness-related reference material to provide additional context during response generation.
-
-The documents are split into smaller chunks, converted into embeddings, and stored in ChromaDB for semantic retrieval.
-
-## Disclaimer
-
-This project is an experimental fitness assistance tool. Its outputs are intended for general informational purposes and should not be considered medical diagnoses or a replacement for professional fitness or healthcare advice.
-
-## Future Improvements
-
-- Convert the notebook workflow into a standalone application.
-- Improve caching and retrieval efficiency.
-- Expand the fitness knowledge base.
-- Improve structured response handling.
-- Develop a user-friendly interface.
-
+## Note
+This is a technical prototype for fitness guidance and not a medical tool. Advice is meant for general fitness support only.
